@@ -35,18 +35,12 @@ def test_create_dictionary_key():
         dict(foo2=datetime.datetime.now())]
 
     for value in values:
-        assert len(utils.create_dictionary_key(value)) == 40
+        assert len(utils.create_dictionary_key(value)) == 64  # SHA-256
 
-def test_create_dictionary_key():
-    """Try creating a unique key from a dict.
-    """
 
-    values = [
-        dict(foo=10),
-        dict(foo2=datetime.datetime.now())]
-
-    for value in values:
-        assert len(utils.create_dictionary_key(value)) == 40
+def test_create_dictionary_key_type_sensitive():
+    assert utils.create_dictionary_key({'a': 1}) != utils.create_dictionary_key({'a': '1'})
+    assert utils.create_dictionary_key({'a': '1;b'}) != utils.create_dictionary_key({'a': '1', 'b': ''})
 
 
 def test_non_throttle_error():

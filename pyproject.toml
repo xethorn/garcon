@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "garcon"
+version = "1.2.0"
+description = "Lightweight library for AWS SWF."
+readme = "README.rst"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Michael Ortali", email = "hello@xethorn.net" }]
+dependencies = [
+    "boto3>=1.34",
+    "backoff>=2.2",
+]
+classifiers = [
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=9",
+    "pytest-cov>=7",
+    "mypy>=1.11",
+    "ruff>=0.6",
+    "build>=1.2",
+]
+
+[tool.setuptools.packages.find]
+include = ["garcon*"]
+
+[tool.setuptools.package-data]
+garcon = ["py.typed"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+ignore_missing_imports = true
+python_version = "3.10"
+strict = true
+files = ["garcon"]
+warn_unused_ignores = true
