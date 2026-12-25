@@ -31,6 +31,16 @@ Api
     :undoc-members:
     :show-inheritance:
 
+.. automodule:: garcon.context
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
+.. automodule:: garcon.param
+    :members:
+    :undoc-members:
+    :show-inheritance:
+
 .. automodule:: garcon.utils
     :members:
     :undoc-members:

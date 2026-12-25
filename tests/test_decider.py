@@ -14,7 +14,7 @@ def test_create_decider(monkeypatch):
 
     from tests.fixtures.flows import example
 
-    d = decider.DeciderWorker(example)
+    d = decider.DeciderWorker(example, register=False)
     assert d.client
     assert len(d.activities) == 4
     assert d.flow
@@ -43,7 +43,7 @@ def test_get_history(monkeypatch):
     pool_2 = events[:half]
     identity = 'identity'
 
-    d = decider.DeciderWorker(example)
+    d = decider.DeciderWorker(example, register=False)
     d.client.poll_for_decision_task = MagicMock(return_value={'events': pool_2})
 
     resp = d.get_history(
@@ -66,7 +66,7 @@ def test_get_activity_states(monkeypatch):
 
     identity= 'identity'
     events = decider_events.history.get('events')
-    d = decider.DeciderWorker(example)
+    d = decider.DeciderWorker(example, register=False)
     history = d.get_history(identity, {'events': events})
     states = d.get_activity_states(history)
 

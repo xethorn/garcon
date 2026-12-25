@@ -11,6 +11,10 @@ Note:
     execution context in `requirements`.
 """
 
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from typing import Any
+
 
 class BaseParam:
     """Base Param Class.
@@ -19,43 +23,48 @@ class BaseParam:
     """
 
     @property
-    def requirements(self):
+    def requirements(self) -> Iterator[str]:
         """Return the requirements for this param.
+
+        Yield:
+            str: each context key this param depends on.
         """
-
         return
-        yield
+        yield  # pragma: no cover
 
-    def get_data(self, context):
+    def get_data(self, context: dict[str, Any]) -> Any:
         """Get the data.
 
         Args:
             context (dict): the context (optional) in which the data might be
                 found. For Static Param this won't be necessary.
-        """
 
+        Return:
+            The data for this param.
+        """
         raise NotImplementedError()
 
 
+@dataclass(frozen=True)
 class Param(BaseParam):
+    """Create a default param.
 
-    def __init__(self, context_key):
-        """Create a default param.
+    Args:
+        context_key (str): the context key.
+    """
 
-        Args:
-            context_key (str): the context key.
-        """
-
-        self.context_key = context_key
+    context_key: str
 
     @property
-    def requirements(self):
+    def requirements(self) -> Iterator[str]:
         """Return the requirements for this param.
-        """
 
+        Yield:
+            str: the context key this param depends on.
+        """
         yield self.context_key
 
-    def get_data(self, context):
+    def get_data(self, context: dict[str, Any]) -> Any:
         """Get value from the context.
 
         Args:
@@ -66,54 +75,63 @@ class Param(BaseParam):
             obj: an object from the context that corresponds to the context
                 key.
         """
+        return context.get(self.context_key)
 
-        return context.get(self.context_key, None)
 
-
+@dataclass(frozen=True)
 class StaticParam(BaseParam):
+    """Create a static param.
 
-    def __init__(self, value):
-        """Create a static param.
+    Args:
+        value: the value of the param.
+    """
 
-        Args:
-            value (str): the value of the param.
-        """
+    value: Any
 
-        self.value = value
-
-    def get_data(self, context):
+    def get_data(self, context: dict[str, Any]) -> Any:
         """Get value from the context.
 
         Args:
             context (dict): execution context (not used.)
-        """
 
+        Return:
+            The static value given at construction.
+        """
         return self.value
 
 
-def get_all_requirements(params):
+def get_all_requirements(params: Iterable[BaseParam]) -> list[str]:
     """Get all the requirements from a list of params.
 
     Args:
         params (list): The list of params.
-    """
 
-    requirements = []
+    Return:
+        list: all the requirements declared by the params.
+    """
+    requirements: list[str] = []
     for param in params:
         requirements += list(param.requirements)
     return requirements
 
 
-def parametrize(requirement):
+def parametrize(requirement: Any) -> BaseParam:
     """Parametrize a requirement.
 
     Args:
-        requirement (*): the requirement to parametrize.
-    """
+        requirement: the requirement to parametrize (a context key string
+            or an existing ``BaseParam``).
 
+    Return:
+        BaseParam: the corresponding param instance.
+
+    Raises:
+        UnknownParamException: if the requirement is neither a string nor
+            a ``BaseParam``.
+    """
     if isinstance(requirement, str):
         return Param(requirement)
-    elif isinstance(requirement, BaseParam):
+    if isinstance(requirement, BaseParam):
         return requirement
     raise UnknownParamException()
 

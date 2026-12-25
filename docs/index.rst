@@ -6,8 +6,8 @@ Lightweight library for AWS SWF.
 Requirements
 ------------
 
-* Python 3.5, 3.6, 3.7, 3.8 (tested)
-* Boto 2.34.0 (tested)
+* Python 3.10, 3.11, 3.12, 3.13 (tested)
+* Boto3 >= 1.34 (tested)
 
 
 Goal
@@ -22,10 +22,10 @@ The code sample shows a workflow that has 4 activities. It starts with activity_
 
   from garcon import activity
   from garcon import runner
-
+  import boto3
 
   domain = 'dev'
-  create = activity.create(domain)
+  create = activity.create(boto3.client('swf', region_name='us-east-1'), domain, 'workflow')
 
   test_activity_1 = create(
       name='activity_1',

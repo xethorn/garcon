@@ -5,10 +5,16 @@ Utils
 """
 
 import hashlib
+import json
+from typing import Any
 
 
-def create_dictionary_key(dictionary):
+def create_dictionary_key(dictionary: dict[str, Any]) -> str:
     """Create a key that represents the content of the dictionary.
+
+    The dictionary is serialised canonically (sorted keys, JSON types
+    preserved) before hashing, so ``{'a': 1}`` and ``{'a': '1'}`` — or
+    values containing the old ``';'`` separator — cannot collide.
 
     Args:
         dictionary (dict): the dictionary to use.
@@ -17,39 +23,40 @@ def create_dictionary_key(dictionary):
     """
 
     if not isinstance(dictionary, dict):
-        raise TypeError('The value passed should be a dictionary.')
+        raise TypeError("The value passed should be a dictionary.")
 
     if not dictionary:
-        raise ValueError('The dictionary cannot be empty.')
+        raise ValueError("The dictionary cannot be empty.")
 
-    sorted_dict = sorted(dictionary.items())
+    canonical = json.dumps(
+        dictionary, sort_keys=True, separators=(",", ":"), default=str
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
-    key_parts = ''.join([
-        "'{key}':'{val}';".format(key=key, val=val)
-        for (key, val) in sorted_dict])
 
-    return hashlib.sha1(key_parts.encode('utf-8')).hexdigest()
+def non_throttle_error(exception: Any) -> bool:
+    """Determine whether an exception was a throttle or a different error.
 
-def non_throttle_error(exception):
-    """Activity Runner.
-
-    Determine whether SWF Exception was a throttle or a different error.
+    Used as the ``giveup`` predicate for backoff: returning ``True`` stops
+    retrying, so non-throttle errors are not retried.
 
     Args:
-        exception: botocore.exceptions.Client instance.
+        exception: botocore.exceptions.ClientError instance.
     Return:
-        bool: True if exception was a throttle, False otherwise.
+        bool: True if the exception was not a throttle, False if it was.
     """
 
-    return exception.response.get('Error').get('Code') != 'ThrottlingException'
+    response = getattr(exception, "response", None) or {}
+    return bool(response.get("Error", {}).get("Code") != "ThrottlingException")
 
-def throttle_backoff_handler(details):
+
+def throttle_backoff_handler(details: dict[str, Any]) -> None:
     """Callback to be used when a throttle backoff is invoked.
 
     For more details see: https://github.com/litl/backoff/#event-handlers
 
     Args:
-        dictionary (dict): Details of the backoff invocation. Valid keys
+        details (dict): Details of the backoff invocation. Valid keys
             include:
                 target: reference to the function or method being invoked.
                 args: positional arguments to func.
@@ -59,8 +66,9 @@ def throttle_backoff_handler(details):
                 value: value triggering backoff (on_predicate decorator only).
     """
 
-    activity = details['args'][0]
+    activity = details["args"][0]
     activity.logger.info(
-        'Throttle Exception occurred on try {}. '
-        'Sleeping for {} seconds'.format(
-            details['tries'], details['wait']))
+        "Throttle Exception occurred on try {}. Sleeping for {} seconds".format(
+            details["tries"], details["wait"]
+        )
+    )

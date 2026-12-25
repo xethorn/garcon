@@ -1,4 +1,4 @@
-|BuildStatus| |Downloads| |CoverageStatus|
+|BuildStatus| |Downloads|
 
 Lightweight library for AWS SWF.
 
@@ -10,8 +10,12 @@ Lightweight library for AWS SWF.
 Requirements
 ~~~~~~~~~~~~
 
--  Python 3.8, 3.9, 3.10, 3.11, 3.12 (tested)
--  Boto3 (tested)
+-  Python 3.10, 3.11, 3.12, 3.13 (tested)
+-  Boto3 >= 1.34
+
+Install with ``pip install garcon``. AWS SWF is a legacy service; for new
+workflows AWS recommends Step Functions. Garcon is typed (``py.typed``) and
+checked with ``mypy --strict`` and Ruff in CI.
 
 Goal
 ~~~~
@@ -89,17 +93,13 @@ Contributors
 .. _xethorn: github.com/xethorn
 .. _rantonmattei: github.com/rantonmattei
 .. _someboredkiddo: github.com/someboredkiddo
-.. _example: https://github.com/xethorn/garcon/tree/master/example/custom_decider
+.. _example: https://github.com/xethorn/garcon/tree/main/example/custom_decider
 
 .. |BuildStatus| image:: https://github.com/xethorn/garcon/workflows/Build/badge.svg
-   :target: https://github.com/xethorn/garcon/actions?query=workflow%3ABuild+branch%3Amaster
+   :target: https://github.com/xethorn/garcon/actions?query=workflow%3ABuild+branch%3Amain
 
 .. |Downloads| image:: https://img.shields.io/pypi/dm/garcon.svg
-   :target: https://coveralls.io/r/xethorn/garcon?branch=master
-
-.. |CoverageStatus| image:: https://coveralls.io/repos/xethorn/garcon/badge.svg?branch=master
-   :target: https://coveralls.io/r/xethorn/garcon?branch=master
-   
+   :target: https://pypi.org/project/garcon/ 
 .. |The Orchard| image:: https://media-exp1.licdn.com/dms/image/C4E0BAQGi7o5g9l4JWg/company-logo_200_200/0/1519855981606?e=2159024400&v=beta&t=WBe-gOK2b30vUTGKbA025i9NFVDyOrS4Fotx9fMEZWo
     :target: https://theorchard.com
 
