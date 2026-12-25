@@ -1,12 +1,12 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "garcon"
-version = "1.2.0"
+dynamic = ["version"]
 description = "Lightweight library for AWS SWF."
-readme = "README.rst"
+readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [{ name = "Michael Ortali", email = "hello@xethorn.net" }]
@@ -48,6 +48,10 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.setuptools_scm]
+# Version comes from the git tag (e.g. v2.0.0); never hardcode it here.
+fallback_version = "0.0.0"
 
 [tool.mypy]
 ignore_missing_imports = true

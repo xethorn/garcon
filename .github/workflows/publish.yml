@@ -10,7 +10,11 @@ jobs:
     permissions:
       id-token: write
     steps:
+      # setuptools_scm derives the version from the git tag, so the full
+      # history (including tags) must be checked out, not a shallow clone.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -21,5 +25,14 @@ jobs:
           pip install build
       - name: Build
         run: python -m build
+      - name: Verify built version matches the release tag
+        run: |
+          expected="${GITHUB_REF_NAME#v}"
+          built="$(python -c "import zipfile, glob; print([n for n in zipfile.ZipFile(glob.glob('dist/*.whl')[0]).namelist() if n.endswith('METADATA')][0].split('-')[1])")"
+          echo "tag=$GITHUB_REF_NAME expected=$expected built=$built"
+          if [ "$expected" != "$built" ]; then
+            echo "::error::Built version $built does not match release tag $GITHUB_REF_NAME"
+            exit 1
+          fi
       - name: Publish
         uses: pypa/gh-action-pypi-publish@release/v1
