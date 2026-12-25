@@ -28,7 +28,7 @@ jobs:
       - name: Verify built version matches the release tag
         run: |
           expected="${GITHUB_REF_NAME#v}"
-          built="$(python -c "import zipfile, glob; print([n for n in zipfile.ZipFile(glob.glob('dist/*.whl')[0]).namelist() if n.endswith('METADATA')][0].split('-')[1])")"
+          built="$(python -c "import zipfile, glob, re; z = zipfile.ZipFile(glob.glob('dist/*.whl')[0]); meta = [n for n in z.namelist() if n.endswith('.dist-info/METADATA')][0]; print(re.search(r'^Version: (.+)$', z.read(meta).decode(), re.M).group(1))")"
           echo "tag=$GITHUB_REF_NAME expected=$expected built=$built"
           if [ "$expected" != "$built" ]; then
             echo "::error::Built version $built does not match release tag $GITHUB_REF_NAME"
