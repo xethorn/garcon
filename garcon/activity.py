@@ -45,6 +45,7 @@ import itertools
 import json
 import threading
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 from typing import Any, cast
 
 import backoff
@@ -71,37 +72,42 @@ class ActivityInstanceNotReadyException(Exception):
     pass
 
 
+@dataclass(frozen=True)
 class ActivityInstance:
-    def __init__(
-        self,
-        activity_worker: Activity,
-        local_context: dict[str, Any] | None = None,
-        execution_context: dict[str, Any] | None = None,
-    ) -> None:
-        """Activity Instance.
+    """Activity Instance.
 
-        In SWF, Activity is a worker: it will get information from the context,
-        and will launch activity instances (only one, unless you have a
-        generator.) The activity instance generates its key (visible in the SWF
-        console) from the local context. Activity instances are owned by an
-        execution.
+    In SWF, Activity is a worker: it will get information from the context,
+    and will launch activity instances (only one, unless you have a
+    generator.) The activity instance generates its key (visible in the SWF
+    console) from the local context. Activity instances are owned by an
+    execution.
 
-        Args:
-            activity_worker (ActivityWorker): The activity worker that owns
-                this specific Activity Instance.
-            local_context (dict): the local context of the activity (it does
-                not include the execution context.) Most times the context will
-                be empty since it is only filled with data that comes from the
-                generators.
-            execution_context (dict): the execution context of when an activity
-                will be scheduled with.
-        """
+    Args:
+        activity_worker (ActivityWorker): The activity worker that owns
+            this specific Activity Instance.
+        local_context (dict): the local context of the activity (it does
+            not include the execution context.) Most times the context will
+            be empty since it is only filled with data that comes from the
+            generators.
+        execution_context (dict): the execution context of when an activity
+            will be scheduled with.
+    """
 
-        self.activity_worker = activity_worker
-        self.execution_context = execution_context or dict()
-        self.local_context = local_context or dict()
-        self.global_context = dict(
-            list(self.execution_context.items()) + list(self.local_context.items())
+    activity_worker: Activity
+    local_context: dict[str, Any] = field(default_factory=dict)
+    execution_context: dict[str, Any] = field(default_factory=dict)
+    global_context: dict[str, Any] = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        """Normalize ``None`` contexts and derive ``global_context``."""
+        local = self.local_context or {}
+        execution = self.execution_context or {}
+        object.__setattr__(self, "local_context", local)
+        object.__setattr__(self, "execution_context", execution)
+        object.__setattr__(
+            self,
+            "global_context",
+            dict(list(execution.items()) + list(local.items())),
         )
 
     @property
@@ -614,6 +620,7 @@ class ActivityWorker:
             thread.join()
 
 
+@dataclass(eq=False)
 class ActivityState:
     """
     Activity State
@@ -623,18 +630,14 @@ class ActivityState:
     instance is already scheduled, has failed, or has been completed.) Along
     with the default values, this class also provides additional metadata such
     as the result of an activity instance.
+
+    Args:
+        activity_id (str): the activity id.
     """
 
-    def __init__(self, activity_id: str) -> None:
-        """Create a State.
-
-        Args:
-            activity_id (str): the activity id.
-        """
-
-        self.activity_id = activity_id
-        self._result: dict[str, Any] | None = None
-        self.states: list[int] = []
+    activity_id: str
+    _result: dict[str, Any] | None = field(default=None, init=False, repr=False)
+    states: list[int] = field(default_factory=list, init=False)
 
     @property
     def result(self) -> dict[str, Any]:

@@ -12,6 +12,7 @@ Note:
 """
 
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -44,14 +45,15 @@ class BaseParam:
         raise NotImplementedError()
 
 
+@dataclass(frozen=True)
 class Param(BaseParam):
-    def __init__(self, context_key: str) -> None:
-        """Create a default param.
+    """Create a default param.
 
-        Args:
-            context_key (str): the context key.
-        """
-        self.context_key = context_key
+    Args:
+        context_key (str): the context key.
+    """
+
+    context_key: str
 
     @property
     def requirements(self) -> Iterator[str]:
@@ -76,14 +78,15 @@ class Param(BaseParam):
         return context.get(self.context_key)
 
 
+@dataclass(frozen=True)
 class StaticParam(BaseParam):
-    def __init__(self, value: Any) -> None:
-        """Create a static param.
+    """Create a static param.
 
-        Args:
-            value: the value of the param.
-        """
-        self.value = value
+    Args:
+        value: the value of the param.
+    """
+
+    value: Any
 
     def get_data(self, context: dict[str, Any]) -> Any:
         """Get value from the context.

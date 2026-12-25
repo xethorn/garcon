@@ -8,6 +8,7 @@ events of an execution.
 """
 
 import json
+from dataclasses import dataclass, field
 from typing import Any
 
 from garcon.swf_types import SwfEvent
@@ -37,22 +38,26 @@ def _decode_json(raw: str | None) -> dict[str, Any]:
     return parsed
 
 
+@dataclass(eq=False)
 class ExecutionContext:
-    def __init__(self, events: list[SwfEvent] | None = None) -> None:
-        """Create the execution context.
+    """Create the execution context.
 
-        An execution context gathers the execution input and the result of all
-        the activities that have successfully ran. It also adds the execution
-        input into the mix (for logger purposes).
+    An execution context gathers the execution input and the result of all
+    the activities that have successfully ran. It also adds the execution
+    input into the mix (for logger purposes).
 
-        Args:
-            events (list): optional list of all the events.
-        """
-        self.current: dict[str, Any] = {}
-        self.workflow_input: dict[str, Any] = {}
+    Args:
+        events (list): optional list of all the events.
+    """
 
-        if events:
-            for event in events:
+    events: list[SwfEvent] | None = field(default=None, repr=False, compare=False)
+    current: dict[str, Any] = field(default_factory=dict)
+    workflow_input: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        """Populate the context from ``events``, if any were given."""
+        if self.events:
+            for event in self.events:
                 self.add(event)
 
     def add(self, event: SwfEvent) -> None:

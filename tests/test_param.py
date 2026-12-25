@@ -1,3 +1,5 @@
+import dataclasses
+
 import pytest
 
 from garcon import param
@@ -55,6 +57,20 @@ def test_all_requirements():
         assert manual_key in resp
 
     assert 'Value' not in resp
+
+
+def test_params_are_frozen_dataclasses():
+    """Params are immutable value objects."""
+    assert dataclasses.is_dataclass(param.Param)
+    assert dataclasses.is_dataclass(param.StaticParam)
+    p = param.Param('context.key')
+    assert p == param.Param('context.key')
+    assert hash(p) == hash(param.Param('context.key'))
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        p.context_key = 'other'  # type: ignore[misc]
+    s = param.StaticParam('v')
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        s.value = 'other'  # type: ignore[misc]
 
 
 def test_parametrize():
