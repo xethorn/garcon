@@ -9,10 +9,19 @@ def activity_states_from_events(
 ) -> dict[str, dict[str, activity.ActivityState]]:
     """Get activity states from a list of events.
 
+    The workflow events contain the different states of our activities. This
+    method consumes the logs, and regenerates a dictionary with the list of
+    all the activities and their states.
+
+    Note:
+        Please note: from the list of events, only activities that have been
+        registered are accessible. For all the others that have not yet
+        started, they won't be part of this list.
+
     Args:
         events (list): list of all the events.
     Return:
-        `dict`: the activities and their state.
+        dict: the activities and their state.
     """
 
     events = sorted(events, key=lambda item: item.get("eventId") or 0)
@@ -79,6 +88,9 @@ def activity_states_from_events(
 
 def get_current_context(events: list[Any]) -> context.ExecutionContext:
     """Get the current context from the list of events.
+
+    Each activity returns bits of information that needs to be provided to the
+    next activities.
 
     Args:
         events (list): List of events.

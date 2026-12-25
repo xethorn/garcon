@@ -33,7 +33,18 @@ class BaseRunner:
         self.tasks = args
 
     def timeout(self, context: dict[str, Any]) -> int:
-        """Calculate and return the timeout for an activity."""
+        """Calculate and return the timeout for an activity.
+
+        The calculation of the timeout is pessimistic: it takes the worse case
+        scenario (even for asynchronous task lists, it supposes there is only
+        one thread completed at a time.)
+
+        Args:
+            context (dict): the current context, passed to task generators.
+
+        Return:
+            int: The timeout in seconds.
+        """
         timeout = 0
         for task in flatten(self.tasks, context):
             task_timeout = DEFAULT_TASK_TIMEOUT
@@ -44,7 +55,21 @@ class BaseRunner:
         return timeout
 
     def heartbeat(self, context: dict[str, Any]) -> int:
-        """Calculate and return the heartbeat for an activity."""
+        """Calculate and return the heartbeat for an activity.
+
+        The heartbeat represents when an activity should be sending a signal
+        to SWF that it has not completed yet. The heartbeat is sent every time
+        a new task is going to be launched.
+
+        Similar to the `BaseRunner.timeout`, the heartbeat is pessimistic, it
+        looks at the largest heartbeat and set it up.
+
+        Args:
+            context (dict): the current context, passed to task generators.
+
+        Return:
+            int: The heartbeat timeout in seconds.
+        """
         heartbeat = 0
         for task in flatten(self.tasks, context):
             task_details = getattr(task, "__garcon__", None)
@@ -58,9 +83,19 @@ class BaseRunner:
     def requirements(self, context: dict[str, Any]) -> set[str]:
         """Find all the requirements from the list of tasks and return it.
 
+        If a task does not use the `task.decorate`, no assumptions can be made
+        on which values from the context will be used, and it will raise an
+        exception.
+
+        Args:
+            context (dict): the current context, passed to task generators.
+
         Raise:
             NoRunnerRequirementsFound: if at least one task has no
                 requirements recorded.
+
+        Return:
+            set: the list of the required values from the context.
         """
         requirements: list[str] = []
         all_tasks = list(self.tasks) + list(flatten(self.tasks, context))
@@ -73,12 +108,29 @@ class BaseRunner:
         return set(requirements)
 
     def execute(self, activity: Any, context: dict[str, Any]) -> dict[str, Any]:
-        """Execution of the tasks."""
+        """Execution of the tasks.
+
+        Args:
+            activity: the activity execution.
+            context (dict): the current context.
+
+        Return:
+            dict: the accumulated result of the tasks.
+        """
         raise NotImplementedError()
 
 
 class Sync(BaseRunner):
     def execute(self, activity: Any, context: dict[str, Any]) -> dict[str, Any]:
+        """Execute the tasks in series, accumulating results into the context.
+
+        Args:
+            activity: the activity execution.
+            context (dict): the current context.
+
+        Return:
+            dict: the accumulated result of the tasks.
+        """
         result: dict[str, Any] = dict()
         for task in flatten(self.tasks, context):
             activity.heartbeat()
@@ -89,11 +141,34 @@ class Sync(BaseRunner):
 
 
 class Async(BaseRunner):
+    """Run tasks in parallel with a thread pool.
+
+    Parallel tasks all receive the *initial* context; results accumulated by
+    one task are not visible to other tasks running concurrently. Results are
+    merged only after all tasks complete.
+    """
+
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Create an Async runner.
+
+        Args:
+            *args: the tasks to run in parallel.
+            **kwargs: may include ``max_workers`` (default 3).
+        """
         self.tasks = args
         self.max_workers = kwargs.get("max_workers", 3)
 
     def execute(self, activity: Any, context: dict[str, Any]) -> dict[str, Any]:
+        """Execute the tasks in parallel.
+
+        Args:
+            activity: the activity execution.
+            context (dict): the current context (the initial context for all
+                tasks).
+
+        Return:
+            dict: the accumulated result of the tasks.
+        """
         result: dict[str, Any] = dict()
         with ThreadPoolExecutor(max_workers=self.max_workers) as executor:
             tasks = [

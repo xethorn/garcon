@@ -37,10 +37,13 @@ def create_dictionary_key(dictionary: dict[str, Any]) -> str:
 def non_throttle_error(exception: Any) -> bool:
     """Determine whether an exception was a throttle or a different error.
 
+    Used as the ``giveup`` predicate for backoff: returning ``True`` stops
+    retrying, so non-throttle errors are not retried.
+
     Args:
         exception: botocore.exceptions.ClientError instance.
     Return:
-        bool: True if exception was not a throttle, False otherwise.
+        bool: True if the exception was not a throttle, False if it was.
     """
 
     response = getattr(exception, "response", None) or {}

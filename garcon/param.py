@@ -23,7 +23,11 @@ class BaseParam:
 
     @property
     def requirements(self) -> Iterator[str]:
-        """Return the requirements for this param."""
+        """Return the requirements for this param.
+
+        Yield:
+            str: each context key this param depends on.
+        """
         return
         yield  # pragma: no cover
 
@@ -33,6 +37,9 @@ class BaseParam:
         Args:
             context (dict): the context (optional) in which the data might be
                 found. For Static Param this won't be necessary.
+
+        Return:
+            The data for this param.
         """
         raise NotImplementedError()
 
@@ -48,7 +55,11 @@ class Param(BaseParam):
 
     @property
     def requirements(self) -> Iterator[str]:
-        """Return the requirements for this param."""
+        """Return the requirements for this param.
+
+        Yield:
+            str: the context key this param depends on.
+        """
         yield self.context_key
 
     def get_data(self, context: dict[str, Any]) -> Any:
@@ -79,6 +90,9 @@ class StaticParam(BaseParam):
 
         Args:
             context (dict): execution context (not used.)
+
+        Return:
+            The static value given at construction.
         """
         return self.value
 
@@ -88,6 +102,9 @@ def get_all_requirements(params: Iterable[BaseParam]) -> list[str]:
 
     Args:
         params (list): The list of params.
+
+    Return:
+        list: all the requirements declared by the params.
     """
     requirements: list[str] = []
     for param in params:
@@ -99,7 +116,15 @@ def parametrize(requirement: Any) -> BaseParam:
     """Parametrize a requirement.
 
     Args:
-        requirement (*): the requirement to parametrize.
+        requirement: the requirement to parametrize (a context key string
+            or an existing ``BaseParam``).
+
+    Return:
+        BaseParam: the corresponding param instance.
+
+    Raises:
+        UnknownParamException: if the requirement is neither a string nor
+            a ``BaseParam``.
     """
     if isinstance(requirement, str):
         return Param(requirement)

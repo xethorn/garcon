@@ -375,6 +375,7 @@ def schedule(
         current_activity (Activity): the activity to run.
         requires (list): list of all requirements.
         input (dict): additional input for the context.
+        version (str): the version of the activity to schedule.
 
     Throws:
         ActivityInstanceNotReadyException: if one of the activity in the

@@ -10,6 +10,24 @@ class GarconLogger:
     """This class is meant to be extended to get the Garcon logger feature.
 
     The logger injects the execution context into the logger name.
+
+    This is used by the Activity class in Garcon and allows you to log from
+    the activity object. Typically, you can log from a Garcon task and it will
+    prefix your log messages with execution context information (domain,
+    workflow_id, run_id).
+
+    Requirements:
+    Your loggers need to be set up so there is at least one of them with a name
+    prefixed with LOGGER_PREFIX. The Garcon logger will inherit the handlers
+    from that logger.
+
+    The formatter for your handler(s) must use the logger name.
+    Formatter Example::
+
+        %(asctime)s - %(name)s - %(levelname)s - %(message)s
+
+    This formatter will generate a log message as follow:
+    '2015-01-15 - garcon.[domain].[workflow_id].[run_id] - [level] - [message]'
     """
 
     logger_name: str | None
@@ -47,6 +65,9 @@ def get_logger_namespace(execution_context: dict[str, Any]) -> str:
 
     Args:
         execution_context (dict): execution context information
+
+    Return:
+        str: the dotted logger namespace.
     """
     return ".".join(
         [

@@ -106,13 +106,21 @@ class ActivityInstance:
 
     @property
     def activity_name(self) -> Any:
-        """Return the activity name of the worker."""
+        """Return the activity name of the worker.
+
+        Return:
+            The activity worker name.
+        """
 
         return self.activity_worker.name
 
     @property
     def retry(self) -> Any:
-        """Return the number of retries allowed (matches the worker.)"""
+        """Return the number of retries allowed (matches the worker.)
+
+        Return:
+            The number of retries allowed.
+        """
 
         return self.activity_worker.retry
 
@@ -321,6 +329,10 @@ class Activity(log.GarconLogger):
             identity (str): Identity of the worker making the request, which
                 is recorded in the ActivityTaskStarted event in the AWS
                 console. This enables diagnostic tracing when problems arise.
+
+        Return:
+            bool: True if an activity task was polled and processed, False
+                otherwise.
         """
         try:
             if identity:
@@ -486,6 +498,12 @@ class ExternalActivity(Activity):
 
         This activity is handled outside, so the run method should remain
         unimplemented and return False (so the run loop stops.)
+
+        Args:
+            identity (str): Identity of the worker making the request.
+
+        Return:
+            bool: always ``False``.
         """
 
         return False
@@ -576,7 +594,12 @@ class ActivityWorker:
         self.worker_activities = activities
 
     def run(self) -> None:
-        """Run the activities."""
+        """Run the activities.
+
+        Start one daemon thread per activity (skipping activities not in
+        ``worker_activities`` when that filter is set) and wait for all
+        of them to finish.
+        """
         threads = []
         for activity in self.activities:
             if self.worker_activities and activity.name not in self.worker_activities:
@@ -615,7 +638,14 @@ class ActivityState:
 
     @property
     def result(self) -> dict[str, Any]:
-        """Get the result."""
+        """Get the result.
+
+        Return:
+            dict: the result of the completed activity.
+
+        Raises:
+            ActivityInstanceNotReadyException: if the activity is not ready.
+        """
 
         if not self.ready:
             raise ActivityInstanceNotReadyException()
@@ -623,7 +653,11 @@ class ActivityState:
 
     @property
     def ready(self) -> bool:
-        """Check if an activity is ready."""
+        """Check if an activity is ready.
+
+        Return:
+            bool: True if the activity has completed.
+        """
 
         return self.get_last_state() == ACTIVITY_COMPLETED
 
@@ -708,6 +742,15 @@ def create(
     """
 
     def wrapper(**options: Any) -> Activity:
+        """Create an activity instance for this workflow.
+
+        Args:
+            **options: activity options (``name``, ``timeout``, ``heartbeat``,
+                ``external``).
+
+        Return:
+            Activity: the created activity.
+        """
         activity = Activity(client)
 
         if options.get("external"):
@@ -751,6 +794,9 @@ def find_available_activities(
         flow (module): the flow module.
         history (dict): the history information.
         context (dict): from the context find the available activities.
+
+    Yield:
+        ActivityInstance: each available activity instance.
     """
 
     for instance in find_activities(flow, context):
@@ -826,6 +872,7 @@ def find_activities(flow: Any, context: dict[str, Any]) -> list[ActivityInstance
 
     Args:
         flow (module): the flow module.
+        context (dict): the current context, passed to activity generators.
     Return:
         list: All the activity instances for the flow.
     """
