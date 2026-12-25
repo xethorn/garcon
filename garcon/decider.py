@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import Any
 
 from garcon import activity, event, log
-from garcon.swf_types import ALREADY_EXISTS_CODES
+from garcon.sdk.swf.types import ALREADY_EXISTS_CODES
 
 
 class DeciderWorker(log.GarconLogger):

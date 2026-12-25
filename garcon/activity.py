@@ -52,7 +52,7 @@ import backoff
 from botocore import exceptions
 
 from garcon import log, runner, utils
-from garcon.swf_types import SwfClient
+from garcon.sdk.swf.types import SwfClient
 
 ACTIVITY_STANDBY = 0
 ACTIVITY_SCHEDULED = 1
