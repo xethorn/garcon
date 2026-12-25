@@ -39,6 +39,8 @@ Create an activity::
 
 """
 
+from __future__ import annotations
+
 import itertools
 import json
 import threading
@@ -72,7 +74,7 @@ class ActivityInstanceNotReadyException(Exception):
 class ActivityInstance:
     def __init__(
         self,
-        activity_worker: "Activity",
+        activity_worker: Activity,
         local_context: dict[str, Any] | None = None,
         execution_context: dict[str, Any] | None = None,
     ) -> None:
@@ -277,7 +279,7 @@ class Activity(log.GarconLogger):
         on_backoff=utils.throttle_backoff_handler,  # type: ignore[arg-type]
         jitter=backoff.full_jitter,
     )
-    def poll_for_activity(self, identity: str | None = None) -> "ActivityExecution":
+    def poll_for_activity(self, identity: str | None = None) -> ActivityExecution:
         """Runs Activity Poll.
 
         If a SWF throttling exception is raised during a poll, the poll will
@@ -366,7 +368,7 @@ class Activity(log.GarconLogger):
         self.unset_log_context()
         return True
 
-    def execute_activity(self, activity: "ActivityExecution") -> dict[str, Any]:
+    def execute_activity(self, activity: ActivityExecution) -> dict[str, Any]:
         """Execute the runner.
 
         Args:
@@ -683,7 +685,7 @@ def create(
     workflow_name: str,
     version: str = "1.0",
     on_exception: Callable[..., Any] | None = None,
-) -> Callable[..., "Activity"]:
+) -> Callable[..., Activity]:
     """Helper method to create Activities.
 
     The helper method simplifies the creation of an activity by setting the
